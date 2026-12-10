@@ -1,6 +1,7 @@
 import { after, before, beforeEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
+import { mockScores } from '../src/mockScores.js'
 import { parseScoreData } from '../src/scores.js'
 import { signPayloads } from '../src/sign.js'
 import {
@@ -45,6 +46,59 @@ describe('the contract', () => {
         assert.equal(parseScoreData('[] 1 2 S'), null)
         assert.equal(parseScoreData(scoreData(1, 2, 1.5)), null)
         assert.equal(parseScoreData(scoreData(1, 2, 0.5).replace('[{"acronym":"HD"}]', 'HD')), null)
+    })
+})
+
+describe('mock scores', () => {
+    let server
+    before(async () => { server = await start({ mockScores: 30 }) })
+    after(() => server.close())
+    beforeEach(() => server.store.reset())
+
+    const getrank = (session, hash, type = 'score') => post(`${server.url}/api/getrank.php`,
+        signed(session, signPayloads.getrank({ ...session, hash }), { hash, uid: session.uid, ssid: session.ssid, type }))
+
+    it('makes consistent scores, the same for a beatmap', () => {
+        const scores = mockScores(HASH, 30)
+        assert.equal(scores.length, 30)
+        assert.deepEqual(scores.map(s => s.score), mockScores(HASH, 30).map(s => s.score))
+        for (const s of scores) {
+            const objects = s.perfect + s.good + s.bad + s.miss
+            assert.ok(Math.abs(s.accuracy - (300 * s.perfect + 100 * s.good + 50 * s.bad) / (300 * objects)) < 1e-4)
+            assert.ok(s.accuracy > 0 && s.accuracy <= 1 && s.pp > 0 && s.score > 0)
+            assert.match(s.mark, /^(XH|X|SH|S|A|B|C|D)$/)
+        }
+    })
+
+    it('fills any beatmap\'s leaderboard, and details each score', async () => {
+        const session = await login(server)
+        const ranking = lines(await getrank(session, HASH))
+        assert.equal(ranking[0], 'SUCCESS')
+        assert.equal(ranking.length, 1 + 30)
+        assert.deepEqual(tokenKinds(ranking[1]), tokenKinds(lines(fixture('getrank_success.txt'))[1]))
+        const scores = ranking.slice(1).map(line => Number(line.split(' ')[2]))
+        assert.deepEqual(scores, [...scores].sort((a, b) => b - a))
+        assert.deepEqual(lines(await getrank(session, HASH)), ranking)
+
+        for (const line of ranking.slice(1)) {
+            const playID = line.split(' ')[0]
+            const top = lines(await post(`${server.url}/api/gettop.php`,
+                signed(session, signPayloads.gettop({ ...session, playID }), { playID, uid: session.uid, ssid: session.ssid, type: 'score' })))
+            assert.equal(top[0], 'SUCCESS')
+            assert.deepEqual(tokenKinds(top[1]), tokenKinds(lines(fixture('gettop_success.txt'))[1]))
+            assert.equal(top[1].split(' ')[1], line.split(' ')[2])
+        }
+
+        assert.equal(lines(await getrank(session, 'f'.repeat(32), 'pp')).length, 1 + 30)
+    })
+
+    it('ranks a submission among them', async () => {
+        const session = await login(server)
+        const submitted = lines(await submit(server, session, scoreData(999999999, 5000, 1)))
+        assert.equal(submitted[0], 'SUCCESS', submitted.join('\n'))
+        assert.equal(submitted[1].split(' ')[3], '1')
+        assert.equal(lines(await getrank(session, HASH)).length, 1 + 31)
+        assert.equal(server.store.stats(Number(session.uid)).rank, 1)
     })
 })
 

@@ -15,6 +15,7 @@ import { join } from 'node:path'
  * --challenge-ttl <s>     How long an attestation challenge lasts (300).
  * --grace <s>             How long a player whose connection dropped stays in their room (15).
  * --data <dir>            Where replays are kept (a temporary folder).
+ * --mock-scores <n>       Gives every beatmap n made-up scores by made-up players (0: none).
  * --quiet                 No request log.
  */
 export function parseConfig(argv = process.argv.slice(2)) {
@@ -28,6 +29,7 @@ export function parseConfig(argv = process.argv.slice(2)) {
         challengeTtlMs: 300_000,
         graceMs: 15_000,
         dataDir: null,
+        mockScores: 0,
         quiet: false,
     }
 
@@ -49,6 +51,7 @@ export function parseConfig(argv = process.argv.slice(2)) {
             case '--challenge-ttl': config.challengeTtlMs = Number(value()) * 1000; break
             case '--grace': config.graceMs = Number(value()) * 1000; break
             case '--data': config.dataDir = value(); break
+            case '--mock-scores': config.mockScores = Math.max(0, Math.floor(Number(value()))) || 0; break
             case '--quiet': config.quiet = true; break
             default: throw new Error(`Unknown option ${arg}`)
         }

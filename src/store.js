@@ -13,7 +13,8 @@ export class Store {
         this.users = new Map()          // id → user
         this.sessions = new Map()       // ssid → { uid, publicKey, attested, createdAt }
         this.challenges = new Map()     // token → { challenge, expiresAt }
-        this.scores = []                // every submitted score, see parseScoreData
+        this.scores = []                // every submitted score, see parseScoreData, and the mock ones
+        this.mockedBeatmaps = new Set()  // hashes given their mock scores
         this.banners = null             // null: the default banner
         this.rooms = new Map()          // id → Room
         this.faults = { latencyMs: 0, fails: [], withholdAcks: 0 }
@@ -86,6 +87,15 @@ export class Store {
         const stored = { ...score, id: this.nextScoreId++ }
         this.scores.push(stored)
         return stored
+    }
+
+    /**
+     * Adds the mock scores of the beatmap [hash], made by [make], the first time it's asked for.
+     */
+    mockBeatmap(hash, make) {
+        if (this.mockedBeatmaps.has(hash)) return
+        this.mockedBeatmaps.add(hash)
+        for (const score of make()) this.addScore(score)
     }
 
     scoreById(id) {

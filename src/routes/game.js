@@ -6,6 +6,7 @@ import multer from 'multer'
 
 import { fail, record, sendLines, success } from '../lines.js'
 import { fakePerformance, parseScoreData } from '../scores.js'
+import { mockScores } from '../mockScores.js'
 import { readPublicKey, signPayloads, verifySignature } from '../sign.js'
 import { faultsMiddleware } from '../faults.js'
 
@@ -113,6 +114,7 @@ export function gameRoutes(store, config) {
         score.replayPath = replayPath
 
         const stats = store.stats(user.id)
+        if (config.mockScores > 0) store.mockBeatmap(score.hash, () => mockScores(score.hash, config.mockScores))
         const beatmapRank = store.leaderboard(score.hash, 'score').findIndex(s => s.uid === user.id) + 1
 
         sendLines(res, success(record(stats.rank, stats.score, stats.accuracy, beatmapRank, stats.pp)))
@@ -124,7 +126,11 @@ export function gameRoutes(store, config) {
         if (error) return sendLines(res, fail(error))
 
         const type = f.type === 'pp' ? 'pp' : 'score'
-        const scores = store.leaderboard(String(f.hash ?? '').toLowerCase(), type)
+        const hash = String(f.hash ?? '').toLowerCase()
+        if (config.mockScores > 0 && /^[0-9a-f]{32}$/.test(hash)) {
+            store.mockBeatmap(hash, () => mockScores(hash, config.mockScores))
+        }
+        const scores = store.leaderboard(hash, type)
         const top = scores.slice(0, 50)
         const line = (score, beatmapRank) => record(score.id, score.username, score.score, score.pp, score.maxCombo, score.mark,
             score.mods, score.accuracy, avatarUrl(score.uid), beatmapRank)

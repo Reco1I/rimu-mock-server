@@ -12,6 +12,7 @@ Everything is kept in memory and forgotten when it stops. Any name and password 
 npm install
 npm start                                  # http://localhost:3000
 npm start -- --port 4000 --verify-signatures --seed seed.example.json
+npm start -- --mock-scores 50              # a full leaderboard on every beatmap
 npm test
 ```
 
@@ -32,6 +33,7 @@ network at the computer's address.
 | `--challenge-ttl <s>` | How long an attestation challenge lasts (300). |
 | `--grace <s>` | How long a player whose connection dropped stays in their room (15). |
 | `--data <dir>` | Where replays are kept (a temporary folder). |
+| `--mock-scores <n>` | Gives every beatmap `n` made-up scores by made-up players (0, none), so that leaderboards (`getrank.php`) aren't empty and each score's details (`gettop.php`) can be opened. A beatmap's mock scores are the same each time. |
 | `--quiet` | No request log. |
 
 ## What it does differently from the real servers
