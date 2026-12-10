@@ -5,7 +5,7 @@ import express from 'express'
 import { colorsOf, gradientPng } from '../png.js'
 
 // Every player's avatar: the default one osu!droid shows when a player has none.
-const defaultAvatar = readFileSync(new URL('../../default_avatar.webp', import.meta.url))
+const defaultAvatar = readFileSync(new URL('../../default_avatar.png', import.meta.url))
 
 const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
@@ -39,7 +39,7 @@ export function webRoutes(store, config) {
     router.get('/user/avatar/:file', (req, res) => {
         const id = idOf(req.params.file)
         if (id === undefined) return res.status(404).end()
-        image(res, req, defaultAvatar, 'image/webp')
+        image(res, req, defaultAvatar)
     })
 
     router.get('/user/banner/:file', (req, res) => {
