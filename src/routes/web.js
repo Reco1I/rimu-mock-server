@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import express from 'express'
 
 import { colorsOf, gradientPng } from '../png.js'
+
+// Every player's avatar: the default one osu!droid shows when a player has none.
+const defaultAvatar = readFileSync(new URL('../../default_avatar.webp', import.meta.url))
 
 const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
@@ -17,17 +21,17 @@ const page = (title, body) => `<!doctype html>
 </style></head><body><main>${body}</main></body></html>`
 
 /**
- * The web side: avatars, profile banners and banners (generated placeholders), the profile page and the registration.
+ * The web side: avatars (the default avatar), profile banners and banners (generated placeholders), the profile page and the registration.
  */
 export function webRoutes(store, config) {
     const router = express.Router()
     const startedAt = new Date(Math.floor(Date.now() / 1000) * 1000)
 
     // An image that never changes while the server runs, answering If-Modified-Since.
-    const image = (res, req, png) => {
+    const image = (res, req, bytes, type = 'image/png') => {
         const since = Date.parse(req.get('If-Modified-Since') ?? '')
         if (!Number.isNaN(since) && since >= startedAt.getTime()) return res.status(304).end()
-        res.set('Last-Modified', startedAt.toUTCString()).type('image/png').send(png)
+        res.set('Last-Modified', startedAt.toUTCString()).type(type).send(bytes)
     }
 
     const idOf = file => /^(\d+)\.png$/.exec(file)?.[1]
@@ -35,8 +39,7 @@ export function webRoutes(store, config) {
     router.get('/user/avatar/:file', (req, res) => {
         const id = idOf(req.params.file)
         if (id === undefined) return res.status(404).end()
-        const colors = id === '0' ? [[120, 120, 130], [60, 60, 70]] : colorsOf(`avatar${id}`)
-        image(res, req, gradientPng(128, 128, ...colors))
+        image(res, req, defaultAvatar, 'image/webp')
     })
 
     router.get('/user/banner/:file', (req, res) => {

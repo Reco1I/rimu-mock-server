@@ -170,9 +170,9 @@ describe('the game API', () => {
 
         const session = await login(server)
         const avatar = await fetch(`${server.url}/user/avatar/${session.uid}.png`)
-        assert.equal(avatar.headers.get('content-type'), 'image/png')
-        const png = Buffer.from(await avatar.arrayBuffer())
-        assert.deepEqual([...png.subarray(1, 4)], [...Buffer.from('PNG')])
+        assert.equal(avatar.headers.get('content-type'), 'image/webp')
+        const webp = Buffer.from(await avatar.arrayBuffer())
+        assert.equal(webp.subarray(8, 12).toString('ascii'), 'WEBP')
 
         const cached = await fetch(`${server.url}/user/avatar/${session.uid}.png`, {
             headers: { 'If-Modified-Since': avatar.headers.get('last-modified') },
