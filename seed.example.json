@@ -1,0 +1,9 @@
+{
+  "users": [
+    { "username": "Alpha", "password": "alpha" },
+    { "username": "Beta", "password": "beta" }
+  ],
+  "banners": [
+    { "Url": "https://github.com/Reco1I/rimu", "ImageLink": "http://localhost:3000/banners/1.png" }
+  ]
+}

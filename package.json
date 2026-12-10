@@ -1,0 +1,26 @@
+{
+  "name": "rimu-mock-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A mock of osu!droid's online servers (game API, web images, multiplayer) for developing and testing rimu!.",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "rimu-mock-server": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=22.2"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "multer": "2.5.0",
+    "socket.io": "4.8.4"
+  },
+  "devDependencies": {
+    "socket.io-client": "4.8.4"
+  }
+}
